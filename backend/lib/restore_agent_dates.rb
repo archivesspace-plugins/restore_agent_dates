@@ -18,9 +18,13 @@ class RestoreAgentDates
   AGENT_TABLES = {:agent_person => 'people', :agent_family => 'families',
                   :agent_corporate_entity => 'corporate_entities', :agent_software => 'software'}.freeze
 
-  BATCH_SIZE = 1000
+  # The test stack uses a small size to cover several batches
+  BATCH_SIZE = Integer(ENV.fetch('RESTORE_AGENT_DATES_BATCH_SIZE', '1000'))
 
-  Result = Struct.new(:date_id, :status, :reason)
+  REPORT_COLUMNS = %w[date_id status reason agent date_of date_type label certainty expression begin end].freeze
+
+  # agents: [[table, id, exists_now]], date_of: what the date belonged to, values: date_type..end of REPORT_COLUMNS
+  Result = Struct.new(:date_id, :status, :reason, :agents, :date_of, :values)
 
   attr_reader :results
 
@@ -35,8 +39,11 @@ class RestoreAgentDates
   end
 
   def self.write_report(io, results)
-    io.puts CSV.generate_line(%w[date_id status reason])
-    results.sort_by(&:date_id).each { |r| io.puts CSV.generate_line([r.date_id, r.status, r.reason]) }
+    io.puts CSV.generate_line(REPORT_COLUMNS)
+    results.sort_by(&:date_id).each do |r|
+      agents = Array(r.agents).map { |table, id, exists| "/agents/#{AGENT_TABLES.fetch(table)}/#{id}#{exists ? '' : ' (deleted)'}" }
+      io.puts CSV.generate_line([r.date_id, r.status, r.reason, agents.join(' '), r.date_of, *Array(r.values)])
+    end
   end
 
   # @param db [Sequel::Database] current database, holding the unlinked dates; written to
@@ -48,20 +55,24 @@ class RestoreAgentDates
     @dry_run = dry_run
     @results = []
     @touched_agents = []
+    @absorbed = Hash.new(0)
+    @dated_relationships = {}
   end
 
+  # All candidates are chosen before anything is written, so batches don't change the outcome and a dry run matches the real run
   def run
     check_dump_columns
+    candidates = []
 
     each_orphan_batch do |orphans|
       dump_rows = @dump_dates.where(:id => orphans.map { |o| o[:id] })
                              .select(:id, *COMPARED_COLUMNS, *AGENT_COLUMNS)
                              .to_hash(:id)
 
-      candidates = orphans.map { |orphan| candidate(orphan, dump_rows[orphan[:id]]) }.compact
-      agent_groups(candidates).each { |group| restore_group(group) }
+      candidates.concat(orphans.map { |orphan| candidate(orphan, dump_rows[orphan[:id]]) }.compact)
     end
 
+    agent_groups(candidates).each { |group| restore_group(group) }
     @results.sort_by!(&:date_id)
   end
 
@@ -76,6 +87,10 @@ class RestoreAgentDates
   end
 
   private
+
+  def dump_db
+    @dump_dates.db
+  end
 
   def check_dump_columns
     missing = ([:id] + COMPARED_COLUMNS + AGENT_COLUMNS) - @dump_dates.columns
@@ -102,27 +117,69 @@ class RestoreAgentDates
     return skip(orphan, 'no agent link in backup') unless rel
 
     changed = COMPARED_COLUMNS.reject { |column| orphan[column] == dump_row[column] }
-    return skip(orphan, "#{changed.join(', ')} differ from backup") unless changed.empty?
-
     owner_table = rel.to_s.sub(/_id\z/, '').to_sym
     owner_id = dump_row[rel]
-    agents = agents_for(owner_table, owner_id)
-    return skip(orphan, "#{owner_table} #{owner_id} no longer exists") if agents.empty?
+    return skip(orphan, "#{changed.join(', ')} differ from backup", rel, owner_id) unless changed.empty?
+
+    agents = owner_agents(@db, owner_table, owner_id)
+    return skip(orphan, "#{owner_table} #{owner_id} no longer exists", rel, owner_id) unless agents
+    # An id freed by a deletion can be reused after a MySQL 5.7 restart
+    unless AGENT_TABLES.key?(owner_table) || owner_agents(dump_db, owner_table, owner_id) == agents
+      return skip(orphan, "#{owner_table} #{owner_id} belongs to another agent than in the backup", rel, owner_id)
+    end
+    return skip(orphan, "#{owner_table} #{owner_id} already has a date", rel, owner_id) if relationship_dated?(rel, owner_id)
 
     date = structured_date(orphan)
-    return skip(orphan, "#{owner_table} #{owner_id} already has this date") if duplicate?(rel, owner_id, date)
+    return skip(orphan, "#{owner_table} #{owner_id} already has this date", rel, owner_id) if duplicate?(rel, owner_id, date)
 
-    {:orphan => orphan, :rel => rel, :owner_id => owner_id, :agents => agents, :date => date}
+    @dated_relationships[owner_id] = true if rel == :related_agents_rlshp_id
+    {:orphan => orphan, :rel => rel, :owner_id => owner_id, :agents => agents, :date => date,
+     :context => context(orphan, rel, owner_id)}
   end
 
-  def skip(orphan, reason)
-    @results << Result.new(orphan[:id], 'skipped', reason)
+  def skip(orphan, reason, rel = nil, owner_id = nil)
+    @results << result(orphan, 'skipped', reason, rel ? context(orphan, rel, owner_id) : {:values => date_values(orphan)})
     nil
   end
 
-  def agents_for(owner_table, owner_id)
-    row = @db[owner_table][:id => owner_id]
-    return [] unless row
+  def result(orphan, status, reason, context)
+    Result.new(orphan[:id], status, reason, context[:agents], context[:date_of], context[:values])
+  end
+
+  # What a skipped date needs to be re-entered by hand: its agents (from the backup if the owner is gone), owner and values
+  def context(orphan, rel, owner_id)
+    owner_table = rel.to_s.sub(/_id\z/, '').to_sym
+    db = @db[owner_table][:id => owner_id] ? @db : dump_db
+    owner = db[owner_table][:id => owner_id] || {}
+    agents = owner_agents(db, owner_table, owner_id) || []
+
+    date_of = if AGENT_TABLES.key?(owner_table)
+                'dates of existence'
+              elsif owner_table == :related_agents_rlshp
+                'relationship'
+              else
+                "use dates of name #{owner[:sort_name]}".strip
+              end
+
+    {:agents => agents.map { |table, id| [table, id, !@db[table][:id => id].nil?] }, :date_of => date_of, :values => date_values(orphan)}
+  end
+
+  def date_values(orphan)
+    [enum_value(orphan[:date_type_id]), enum_value(orphan[:label_id]), enum_value(orphan[:certainty_id]),
+     orphan[:expression], orphan[:begin], orphan[:end]]
+  end
+
+  def enum_value(id)
+    return nil unless id
+
+    @enum_values ||= {}
+    @enum_values.fetch(id) { @enum_values[id] = @db[:enumeration_value].where(:id => id).get(:value) }
+  end
+
+  # The agents an agent, name or relationship row belongs to in db, nil if the row doesn't exist
+  def owner_agents(db, owner_table, owner_id)
+    row = db[owner_table][:id => owner_id]
+    return nil unless row
 
     if AGENT_TABLES.key?(owner_table)
       [[owner_table, owner_id]]
@@ -130,8 +187,15 @@ class RestoreAgentDates
       AGENT_TABLES.keys.flat_map { |table| [0, 1].map { |i| [table, row[:"#{table}_id_#{i}"]] } }.select(&:last)
     else
       agent_table = owner_table.to_s.sub('name_', 'agent_').to_sym
-      [[agent_table, row[:"#{agent_table}_id"]]]
+      [[agent_table, row[:"#{agent_table}_id"]]].select(&:last)
     end
+  end
+
+  # A relationship has at most one date
+  def relationship_dated?(rel, owner_id)
+    return false unless rel == :related_agents_rlshp_id
+
+    @dated_relationships[owner_id] || !@db[:structured_date_label].where(:related_agents_rlshp_id => owner_id).empty?
   end
 
   # The rows migration 143 creates (v3.1.0 and later)
@@ -169,18 +233,25 @@ class RestoreAgentDates
     @string_type_column ? {:date_type_structured => type} : {:date_type_structured_id => enum_value_id('date_type_structured', type)}
   end
 
+  # Each matching date the owner already has absorbs one lost date, so two identical lost dates
+  # next to one re-entered by hand restore one
   def duplicate?(rel, owner_id, date)
     values = date[:values].reject { |column, _| column == :date_role_id }
-    type = Hash[date[:label].select { |column, _| column.to_s.start_with?('date_type_structured') }
-                            .map { |column, value| [Sequel.qualify(:structured_date_label, column), value] }]
+    label = Hash[date[:label].map { |column, value| [Sequel.qualify(:structured_date_label, column), value] }]
 
     # Compared in Ruby, MySQL collations ignore case and trailing spaces
-    @db[:structured_date_label]
-      .join(date[:table], :structured_date_label_id => :id)
-      .where(type.merge(Sequel.qualify(:structured_date_label, rel) => owner_id))
-      .select(*values.keys.map { |column| Sequel.qualify(date[:table], column) })
-      .all
-      .any? { |row| row == values }
+    existing = @db[:structured_date_label]
+               .join(date[:table], :structured_date_label_id => :id)
+               .where(label.merge(Sequel.qualify(:structured_date_label, rel) => owner_id))
+               .select(*values.keys.map { |column| Sequel.qualify(date[:table], column) })
+               .all
+               .count { |row| row == values }
+
+    key = [rel, owner_id, date[:label], values]
+    return false if @absorbed[key] >= existing
+
+    @absorbed[key] += 1
+    true
   end
 
   def enum_value_id(enum_name, value)
@@ -213,9 +284,9 @@ class RestoreAgentDates
     end
 
     @touched_agents.concat(agents) unless @dry_run
-    group.each { |candidate| @results << Result.new(candidate[:orphan][:id], @dry_run ? 'would restore' : 'restored', "#{candidate[:rel]} #{candidate[:owner_id]}") }
+    group.each { |c| @results << result(c[:orphan], @dry_run ? 'would restore' : 'restored', "#{c[:rel]} #{c[:owner_id]}", c[:context]) }
   rescue StandardError => e
-    group.each { |candidate| @results << Result.new(candidate[:orphan][:id], 'failed', "#{e.class}: #{e.message.lines.first.to_s.strip} (agent rolled back)") }
+    group.each { |c| @results << result(c[:orphan], 'failed', "#{e.class}: #{e.message.lines.first.to_s.strip} (agent rolled back)", c[:context]) }
   end
 
   def restore(candidate)

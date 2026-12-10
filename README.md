@@ -51,11 +51,11 @@ WHERE accession_id IS NULL AND deaccession_id IS NULL AND archival_object_id IS 
   mysql -u root -p aspace_pre_upgrade < archivesspace-backup-before-upgrade.sql
   ```
 
-  The plugin only reads from this database.
+  Grant to the same user and host as in your `AppConfig[:db_url]`: MySQL 8 doesn't create users with `GRANT`, so the command fails with ERROR 1410 if `'as'@'%'` doesn't exist. The plugin only reads from this database.
 - **Its JDBC URL in `config/config.rb`**, then restart ArchivesSpace:
 
   ```ruby
-  AppConfig[:restore_agent_dates_dump_db_url] = "jdbc:mysql://localhost:3306/aspace_pre_upgrade?user=as&password=as123&useSSL=false"
+  AppConfig[:restore_agent_dates_dump_db_url] = "jdbc:mysql://localhost:3306/aspace_pre_upgrade?user=as&password=as123&useUnicode=true&characterEncoding=UTF-8&useSSL=false"
   ```
 
   It lives in the configuration, not in the job form, so the password does not end up in the job record.
@@ -77,13 +77,21 @@ When everything is restored, remove the plugin and the `restore_agent_dates_dump
 ## The report
 
 ```
-date_id,status,reason
-1003,restored,agent_person_id 366
-1011,restored,related_agents_rlshp_id 92
-1020,skipped,agent_person 373 no longer exists
+date_id,status,reason,agent,date_of,date_type,label,certainty,expression,begin,end
+1003,restored,agent_person_id 366,/agents/people/366,dates of existence,single,existence,,1869,1869,
+1011,restored,related_agents_rlshp_id 92,/agents/people/370 /agents/people/371,relationship,single,existence,,1890,1890,
+1020,skipped,name_person 371 no longer exists,/agents/people/372,"use dates of name Smith, Jane",inclusive,usage,approximate,1871-1931,1871,1931
 ```
 
-The `reason` of a restored date names what it was restored to. A date is skipped, and left untouched, in these cases:
+The `reason` of a restored date names what it was restored to. The other columns describe the date:
+
+| Column | Content |
+|---|---|
+| `agent` | The agent's URI in the staff interface. A relationship date lists both agents. `(deleted)` follows an agent that no longer exists. |
+| `date_of` | `dates of existence`, `use dates of name ...` or `relationship`. |
+| `date_type` to `end` | The date's values. |
+
+A date is skipped, and left untouched, in these cases: A date is skipped, and left untouched, in these cases:
 
 | Reason | Meaning |
 |---|---|
@@ -91,15 +99,17 @@ The `reason` of a restored date names what it was restored to. A date is skipped
 | `no agent link in backup` | The date belonged to no agent in the backup either. |
 | `expression, begin differ from backup` | The date's values differ from the backup, so it can't be matched safely. |
 | `agent_person 373 no longer exists` | The agent, name or relationship was deleted after the upgrade. |
-| `... already has this date` | The same date was added again by hand. |
+| `name_person 371 belongs to another agent than in the backup` | The name or relationship was deleted and its id reused by another agent. |
+| `related_agents_rlshp 92 already has a date` | A relationship has at most one date, and this one already has one. |
+| `... already has this date` | The same date, with the same label, certainty, era and calendar, was added again by hand. Each such copy stands in for one lost date. |
 
 A `failed` line means an unexpected error. All dates of that agent are then rolled back and the other agents are processed.
 
-Restored dates are converted exactly as the fixed migration 143 converts them: a single date becomes a single structured date (role "end" for expressions like `-1950`, otherwise "begin"), any other date a range.
+Restored dates are converted exactly as the [fixed migration 143](https://github.com/archivesspace/archivesspace/pull/4468) converts them: a single date becomes a single structured date (role "end" for expressions like `-1950`, otherwise "begin"), any other date a range.
 
 ## Known limit
 
-Editing and saving an agent in ArchivesSpace recreates its names and relationships with new ids. Use dates of names and dates of relationships that belonged to an agent saved after the upgrade therefore show up as `name_person ... no longer exists` (or similar) and can't be restored. Re-enter those dates by hand, using the expression, begin and end values from the backup's `date` table.
+Editing and saving an agent in ArchivesSpace recreates its names and relationships with new ids. Use dates of names and dates of relationships that belonged to an agent saved after the upgrade therefore show up as `name_person ... no longer exists` (or similar) and can't be restored. Re-enter those dates by hand: the report line gives the agent, the name or relationship, and the date's values.
 
 ## Testing
 

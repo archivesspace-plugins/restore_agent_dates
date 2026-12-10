@@ -1,0 +1,14 @@
+it:
+  restore_agent_dates_job:
+    _singular: "Processo di ripristino delle date degli agenti"
+    _plural: "Processi di ripristino delle date degli agenti"
+    mode: "Modalità"
+    mode_count: "Conta le date non collegate (nessun backup necessario)"
+    mode_dry_run: "Prova (richiede il backup, non scrive nulla)"
+    mode_restore: "Ripristina (richiede il backup)"
+    _frontend:
+      intro: "L'aggiornamento da una versione precedente alla 3.0 potrebbe aver perso date degli agenti. Conta le date non collegate per verificare se questo database è interessato."
+      backup: "La prova e il ripristino leggono la tabella date di un backup del database fatto prima dell'aggiornamento, ripristinato come database separato. Il suo URL JDBC va in config.rb come AppConfig[:restore_agent_dates_dump_db_url]. Esegui un backup del database attuale prima del ripristino."
+  job:
+    types:
+      restore_agent_dates_job: "Ripristina date degli agenti"

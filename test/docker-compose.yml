@@ -47,6 +47,7 @@ services:
       APPCONFIG_RESTORE_AGENT_DATES_DUMP_DB_URL: "jdbc:mysql://db:3306/pre_upgrade?user=as&password=as123&useSSL=false&allowPublicKeyRetrieval=true"
       APPCONFIG_SOLR_URL: "${SOLR_URL:-http://solr:8983/solr/archivesspace}"
       ASPACE_DB_MIGRATE: "true"
+      RESTORE_AGENT_DATES_BATCH_SIZE: "50"
       APPCONFIG_FRONTEND_COOKIE_SECRET: secret
       APPCONFIG_PUBLIC_COOKIE_SECRET: secret
       APPCONFIG_PUBLIC_USER_SECRET: secret
