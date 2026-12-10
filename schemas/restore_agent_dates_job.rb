@@ -10,6 +10,11 @@
         "enum" => ["count", "dry_run", "restore"],
         "default" => "count",
         "ifmissing" => "error"
+      },
+      "format" => {
+        "type" => "string",
+        "enum" => ["csv"],
+        "default" => "csv"
       }
     }
   }

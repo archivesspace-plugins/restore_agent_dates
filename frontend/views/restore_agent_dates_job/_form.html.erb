@@ -4,3 +4,5 @@
 </div>
 
 <%= form.label_and_select("mode", %w[count dry_run restore].map { |mode| [I18n.t("restore_agent_dates_job.mode_#{mode}"), mode] }) %>
+<%# The staff interface names downloaded job files by this format %>
+<%= form.hidden_input("format", "csv") %>

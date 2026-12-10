@@ -32,7 +32,7 @@ class RestoreAgentDatesRunner < JobRunner
     total = RestoreAgentDates.orphans(db).count
     log("Unlinked date rows: #{total}")
     log(total.zero? ? 'This database is not affected.' : 'These are most likely agent dates lost by migration 143. The attached CSV lists them.')
-    attach_csv('unlinked_dates') { |io| RestoreAgentDates.write_orphans(io, db) } unless total.zero?
+    attach_csv('unlinked_dates') { |io| RestoreAgentDates::Report.write_orphans(io, db) } unless total.zero?
   end
 
   def restore(db, dry_run)
@@ -44,7 +44,7 @@ class RestoreAgentDatesRunner < JobRunner
       restorer.run
 
       log("#{dry_run ? 'Dry run, nothing written. ' : ''}#{restorer.summary.map { |status, n| "#{status}: #{n}" }.join(', ')}")
-      attach_csv(dry_run ? 'restore_agent_dates_dry_run' : 'restore_agent_dates') { |io| RestoreAgentDates.write_report(io, restorer.results) }
+      attach_csv(dry_run ? 'restore_agent_dates_dry_run' : 'restore_agent_dates') { |io| RestoreAgentDates::Report.write(io, restorer.results) }
       # The staff interface lists only created URIs, under "New & Modified Records"
       @job.record_created_uris(restorer.touched_agent_uris)
     end

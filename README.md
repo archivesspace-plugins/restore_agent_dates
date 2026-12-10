@@ -113,4 +113,11 @@ Editing and saving an agent in ArchivesSpace recreates its names and relationshi
 
 ## Testing
 
-`test/run.sh` needs Docker. It creates data in ArchivesSpace 2.8.1, backs it up, upgrades a copy with each release (3.0.0, 3.0.2, 3.5.1, 4.2.1, 5.0.0-RC1 by default), and runs the three job modes against it through the API. `test/run.sh 3.5.1` tests one release, `test/run.sh down` deletes the test containers and data.
+`test/run.sh` needs Docker. It creates data in ArchivesSpace 2.8.1, so that the upgrade really loses agent dates, backs it up as the pre-upgrade backup, and upgrades a fresh copy with each release.
+
+| Command | What it does |
+|---|---|
+| `test/run.sh` | Runs the three job modes through the API on 3.0.0, 3.0.2, 3.5.1, 4.2.1 and 5.0.0-RC1, and checks the results. |
+| `test/run.sh 3.5.1 4.2.1` | The same, for the given releases. |
+| `test/run.sh try 3.5.1` | Upgrades a fresh copy with the release and leaves it running with the plugin, to try by hand at http://localhost:8080 (admin / admin). The backup URL is already configured. Run it again with another release to switch. Steps: [test/MANUAL_TESTING.md](test/MANUAL_TESTING.md). |
+| `test/run.sh down` | Stops everything and deletes the test data. |
