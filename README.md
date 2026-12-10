@@ -109,7 +109,20 @@ Restored dates are converted exactly as the [fixed migration 143](https://github
 
 ## Known limit
 
-Editing and saving an agent in ArchivesSpace recreates its names and relationships with new ids. Use dates of names and dates of relationships that belonged to an agent saved after the upgrade therefore show up as `name_person ... no longer exists` (or similar) and can't be restored. Re-enter those dates by hand: the report line gives the agent, the name or relationship, and the date's values.
+Some dates of names and relationships can't be restored, and have to be re-entered by hand.
+
+Each lost date belonged to a database row: an agent, one of the agent's names, or one of its relationships. The backup records the id of that row, and the plugin uses the id to attach the date back. An agent keeps its id for good. Names and relationships don't: every time an agent is edited and saved in the staff interface, ArchivesSpace deletes the agent's names and relationships and creates them again, with the same content but new ids.
+
+For example:
+
+1. Before the upgrade, the agent "Seed, Person 369" has one name, stored as name row 370, with the use date 1889.
+2. The upgrade loses the date. The backup still says it belongs to name row 370.
+3. After the upgrade, someone edits the agent and saves it. The name is now stored as name row 512, and row 370 no longer exists.
+4. The plugin can't find name row 370, so it skips the date with the reason `name_person 370 no longer exists`. An agent can have several names, so the plugin doesn't guess which new row the date belongs to.
+
+This affects only use dates of names and dates of relationships, and only for agents that were saved at least once after the upgrade. Dates of existence belong to the agent itself and are always restored, and so are all dates of agents nobody has saved since the upgrade.
+
+To re-enter a skipped date, use its report line. It names the agent, what the date belonged to (for example `use dates of name Seed, Person 369`) and the date's values.
 
 ## Testing
 
