@@ -1,0 +1,6 @@
+<div class="alert alert-info">
+  <p><%= I18n.t("restore_agent_dates_job._frontend.intro") %></p>
+  <p><%= I18n.t("restore_agent_dates_job._frontend.backup") %></p>
+</div>
+
+<%= form.label_and_select("mode", %w[count dry_run restore].map { |mode| [I18n.t("restore_agent_dates_job.mode_#{mode}"), mode] }) %>

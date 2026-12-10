@@ -1,0 +1,77 @@
+#!/usr/bin/env bash
+# Tests the plugin against ArchivesSpace releases, with data that migration 143 really lost:
+# 2.8.1 data (seed.rb) -> backup (pre_upgrade) -> copy upgraded by each release -> plugin jobs (check.rb).
+#   ./run.sh [VERSION...]   default: 3.0.0 3.0.2 3.5.1 4.2.1 5.0.0-RC1
+#   ./run.sh down           stop everything and delete the test data
+set -euo pipefail
+cd "$(dirname "$0")"
+
+DC=(docker compose)
+sql() { "${DC[@]}" exec -T db mysql -uroot -p123456 -N "$@" 2>/dev/null; }
+
+if [[ ${1:-} == down ]]; then
+  "${DC[@]}" --profile old --profile solr --profile app down -v
+  exit
+fi
+VERSIONS=("${@:-3.0.0 3.0.2 3.5.1 4.2.1 5.0.0-RC1}")
+read -r -a VERSIONS <<< "${VERSIONS[*]}"
+
+wait_for() { # service, url, label
+  printf 'Waiting for %s ' "$3"
+  local deadline=$((SECONDS + 1800))
+  until "${DC[@]}" exec -T "$1" wget -q -O /dev/null "$2" 2>/dev/null; do
+    if [[ -z $("${DC[@]}" --profile old --profile app ps -q --status running "$1") ]]; then
+      echo " $1 stopped:"; "${DC[@]}" --profile old --profile app logs --tail 40 "$1"; return 1
+    fi
+    if ((SECONDS > deadline)); then
+      echo " timed out:"; "${DC[@]}" --profile old --profile app logs --tail 40 "$1"; return 1
+    fi
+    printf .; sleep 5
+  done
+  echo ' up'
+}
+
+"${DC[@]}" up -d db
+until sql -e 'select 1' >/dev/null; do sleep 2; done
+sql -e "GRANT ALL ON *.* TO 'as'@'%'"
+
+if [[ $(sql aspace281 -e 'select count(*) from agent_person' || echo 0) -lt 500 ]]; then
+  echo "== 2.8.1 test data"
+  "${DC[@]}" --profile old up -d old
+  wait_for old http://localhost:8089/ "ArchivesSpace 2.8.1"
+  "${DC[@]}" --profile old run --rm seed
+  "${DC[@]}" --profile old stop old
+fi
+
+"${DC[@]}" exec -T db mysqldump -uroot -p123456 --single-transaction aspace281 2>/dev/null > aspace281.sql
+sql -e "DROP DATABASE IF EXISTS pre_upgrade; CREATE DATABASE pre_upgrade CHARACTER SET utf8mb4"
+"${DC[@]}" exec -T db mysql -uroot -p123456 pre_upgrade < aspace281.sql 2>/dev/null
+
+results=()
+for version in "${VERSIONS[@]}"; do
+  echo; echo "== ArchivesSpace $version"
+  db_name="upgraded_${version//[.-]/_}"
+  sql -e "DROP DATABASE IF EXISTS $db_name; CREATE DATABASE $db_name CHARACTER SET utf8mb4"
+  "${DC[@]}" exec -T db mysql -uroot -p123456 "$db_name" < aspace281.sql 2>/dev/null
+
+  "${DC[@]}" --profile app --profile solr rm -sf app solr >/dev/null 2>&1 || true
+  profiles=(--profile app)
+  if [[ $version == 3.0.* ]]; then
+    export SOLR_URL=http://localhost:8090 # embedded Solr
+  else
+    export SOLR_URL=http://solr:8983/solr/archivesspace SOLR_VERSION=$version
+    profiles+=(--profile solr)
+    "${DC[@]}" "${profiles[@]}" up -d solr
+  fi
+  ASPACE_VERSION=$version DB_NAME=$db_name "${DC[@]}" "${profiles[@]}" up -d app
+  if wait_for app http://localhost:8089/ "the upgrade and ArchivesSpace $version" &&
+     docker run --rm --network host -v "$PWD/check.rb:/check.rb:ro" ruby:3.3-alpine ruby /check.rb; then
+    results+=("$version: passed")
+  else
+    results+=("$version: FAILED")
+  fi
+done
+
+"${DC[@]}" --profile app --profile solr stop app solr >/dev/null 2>&1 || true
+echo; printf '%s\n' "${results[@]}"
+[[ "${results[*]}" != *FAILED* ]]
