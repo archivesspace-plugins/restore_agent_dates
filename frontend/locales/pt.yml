@@ -1,0 +1,14 @@
+pt:
+  restore_agent_dates_job:
+    _singular: "Tarefa de restauro de datas de agentes"
+    _plural: "Tarefas de restauro de datas de agentes"
+    mode: "Modo"
+    mode_count: "Contar datas não ligadas (não precisa de cópia de segurança)"
+    mode_dry_run: "Teste (precisa da cópia de segurança, não escreve nada)"
+    mode_restore: "Restaurar (precisa da cópia de segurança)"
+    _frontend:
+      intro: "A atualização a partir de uma versão anterior à 3.0 pode ter perdido datas de agentes. Conte as datas não ligadas para verificar se esta base de dados foi afetada."
+      backup: "O teste e o restauro leem a tabela date de uma cópia de segurança da base de dados feita antes da atualização, restaurada como base de dados separada. O seu URL JDBC vai em config.rb como AppConfig[:restore_agent_dates_dump_db_url]. Faça uma cópia de segurança da base de dados atual antes de restaurar."
+  job:
+    types:
+      restore_agent_dates_job: "Restaurar datas de agentes"

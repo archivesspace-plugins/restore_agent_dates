@@ -1,0 +1,14 @@
+fr:
+  restore_agent_dates_job:
+    _singular: "Tâche de restauration des dates d'agents"
+    _plural: "Tâches de restauration des dates d'agents"
+    mode: "Mode"
+    mode_count: "Compter les dates non liées (sans sauvegarde)"
+    mode_dry_run: "Essai (nécessite la sauvegarde, n'écrit rien)"
+    mode_restore: "Restaurer (nécessite la sauvegarde)"
+    _frontend:
+      intro: "La mise à niveau depuis une version antérieure à 3.0 a pu faire perdre des dates d'agents. Comptez les dates non liées pour vérifier si cette base de données est concernée."
+      backup: "L'essai et la restauration lisent la table date d'une sauvegarde de la base de données faite avant la mise à niveau, restaurée comme base distincte. Son URL JDBC se place dans config.rb sous AppConfig[:restore_agent_dates_dump_db_url]. Sauvegardez la base de données actuelle avant de restaurer."
+  job:
+    types:
+      restore_agent_dates_job: "Restaurer les dates d'agents"

@@ -1,0 +1,14 @@
+pl:
+  restore_agent_dates_job:
+    _singular: "Zadanie przywracania dat osób"
+    _plural: "Zadania przywracania dat osób"
+    mode: "Tryb"
+    mode_count: "Policz niepowiązane daty (bez kopii zapasowej)"
+    mode_dry_run: "Próba (wymaga kopii zapasowej, niczego nie zapisuje)"
+    mode_restore: "Przywróć (wymaga kopii zapasowej)"
+    _frontend:
+      intro: "Aktualizacja z wersji starszej niż 3.0 mogła spowodować utratę dat osób. Policz niepowiązane daty, aby sprawdzić, czy ta baza danych jest objęta problemem."
+      backup: "Próba i przywracanie odczytują tabelę date z kopii zapasowej bazy danych wykonanej przed aktualizacją, przywróconej jako osobna baza. Jej adres JDBC należy podać w config.rb jako AppConfig[:restore_agent_dates_dump_db_url]. Przed przywróceniem wykonaj kopię zapasową bieżącej bazy danych."
+  job:
+    types:
+      restore_agent_dates_job: "Przywróć daty osób"
