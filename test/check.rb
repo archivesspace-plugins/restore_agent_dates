@@ -69,6 +69,8 @@ status, log, csv = run_job('count')
 check('count: completed', status == 'completed', status)
 check("count: #{LOST} unlinked", log.include?("Unlinked date rows: #{LOST}"))
 check('count: CSV lists them', csv.length == LOST + 1, "#{csv.length - 1} rows")
+check('count: CSV columns', csv.first == 'date_id,date_type,label,certainty,expression,begin,end', csv.first)
+check('count: CSV labels', csv.drop(1).all? { |l| l.split(',')[2] =~ /\A(existence|usage)\z/ }, csv[1])
 
 # Edited before the dry run, which must then report exactly what the restore does.
 # Saving an agent recreates its names, so the lost use dates of their names can't be restored.

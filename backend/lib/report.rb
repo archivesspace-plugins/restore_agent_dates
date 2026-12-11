@@ -22,9 +22,10 @@ class RestoreAgentDates
     end
 
     def self.write_orphans(io, db)
-      io.puts CSV.generate_line(%w[date_id expression begin end])
-      RestoreAgentDates.orphans(db).order(:id).select(:id, *COMPARED_COLUMNS).each do |row|
-        io.puts CSV.generate_line(row.values_at(:id, *COMPARED_COLUMNS))
+      enums = Enums.new(db)
+      io.puts CSV.generate_line(['date_id', *COLUMNS.drop_while { |c| c != 'date_type' }])
+      RestoreAgentDates.orphans(db).order(:id).each do |row|
+        io.puts CSV.generate_line([row[:id], *values(row, enums)])
       end
     end
   end

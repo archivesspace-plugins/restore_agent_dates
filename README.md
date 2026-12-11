@@ -29,7 +29,7 @@ The plugin adds a **Restore Agent Dates** background job (Create > Background Jo
 
 ## 1. Count unlinked dates
 
-Run the job with mode **Count unlinked dates**. It needs no backup and changes nothing. The job log shows how many date rows belong to no record, and the job attaches them as a CSV file (`date_id, expression, begin, end`).
+Run the job with mode **Count unlinked dates**. It needs no backup and changes nothing. The job log shows how many date rows belong to no record, and the job attaches them as a CSV file (`date_id, date_type, label, certainty, expression, begin, end`). A label of `existence` or `usage` marks a lost agent date.
 
 - 0: your database is not affected. You can remove the plugin.
 - More than 0: these are almost certainly lost agent dates. Read on.
@@ -41,6 +41,13 @@ SELECT COUNT(*) FROM date
 WHERE accession_id IS NULL AND deaccession_id IS NULL AND archival_object_id IS NULL AND resource_id IS NULL
   AND event_id IS NULL AND digital_object_id IS NULL AND digital_object_component_id IS NULL;
 ```
+
+### Without a backup from before the upgrade
+
+The plugin can't reattach the dates without such a backup: only the backup knows which agent each date belonged to.
+
+- Keep the count CSV. It documents what was lost and is the starting point for re-entering dates by hand.
+- Leave the unlinked dates in the database, don't delete them. They do no harm there, and if a backup turns up later, the plugin can still restore them. It can only restore dates that are still in the `date` table.
 
 ## 2. Prepare the backup
 
@@ -91,7 +98,7 @@ The `reason` of a restored date names what it was restored to. The other columns
 | `date_of` | `dates of existence`, `use dates of name ...` or `relationship`. |
 | `date_type` to `end` | The date's values. |
 
-A date is skipped, and left untouched, in these cases: A date is skipped, and left untouched, in these cases:
+A date is skipped, and left untouched, in these cases:
 
 | Reason | Meaning |
 |---|---|
