@@ -59,13 +59,12 @@ The plugin can't reattach the dates without such a backup: only the backup knows
   ```
 
   Grant to the same user and host as in your `AppConfig[:db_url]`: MySQL 8 doesn't create users with `GRANT`, so the command fails with ERROR 1410 if `'as'@'%'` doesn't exist. The plugin only reads from this database.
-- **Its JDBC URL in `config/config.rb`**, then restart ArchivesSpace:
+- **Its JDBC URL in `config/config.rb`.** The plugin doesn't add this setting: open `config/config.rb` in your ArchivesSpace directory, add the line below with your database name, user and password, and restart ArchivesSpace:
 
   ```ruby
   AppConfig[:restore_agent_dates_dump_db_url] = "jdbc:mysql://localhost:3306/aspace_pre_upgrade?user=as&password=as123&useUnicode=true&characterEncoding=UTF-8&useSSL=false"
   ```
 
-  It lives in the configuration, not in the job form, so the password does not end up in the job record.
 - **A fresh backup of your current database**, taken just before the restore.
 
 ## 3. Dry run, then restore
