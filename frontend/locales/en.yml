@@ -1,0 +1,14 @@
+en:
+  restore_agent_dates_job:
+    _singular: Restore Agent Dates Job
+    _plural: Restore Agent Dates Jobs
+    mode: Mode
+    mode_count: Count unlinked dates (no backup needed)
+    mode_dry_run: Dry run (needs the backup, writes nothing)
+    mode_restore: Restore (needs the backup)
+    _frontend:
+      intro: Upgrading from a version before 3.0 may have lost agent dates. Count unlinked dates to check whether this database is affected.
+      backup: Dry run and Restore read the date table of a database backup taken before the upgrade, restored as a separate database. Its JDBC URL goes in config.rb as AppConfig[:restore_agent_dates_dump_db_url]. Back up the current database before you restore.
+  job:
+    types:
+      restore_agent_dates_job: Restore Agent Dates

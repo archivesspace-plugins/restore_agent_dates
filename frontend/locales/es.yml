@@ -1,0 +1,14 @@
+es:
+  restore_agent_dates_job:
+    _singular: "Tarea de restaurar fechas de autoridades"
+    _plural: "Tareas de restaurar fechas de autoridades"
+    mode: "Modo"
+    mode_count: "Contar fechas no vinculadas (no requiere copia de seguridad)"
+    mode_dry_run: "Prueba (requiere la copia de seguridad, no escribe nada)"
+    mode_restore: "Restaurar (requiere la copia de seguridad)"
+    _frontend:
+      intro: "Al actualizar desde una versión anterior a la 3.0 pueden haberse perdido fechas de autoridades. Cuente las fechas no vinculadas para comprobar si esta base de datos está afectada."
+      backup: "La prueba y la restauración leen la tabla date de una copia de seguridad hecha antes de la actualización, restaurada como base de datos aparte. Su URL JDBC va en config.rb como AppConfig[:restore_agent_dates_dump_db_url]. Haga una copia de seguridad de la base de datos actual antes de restaurar."
+  job:
+    types:
+      restore_agent_dates_job: "Restaurar fechas de autoridades"

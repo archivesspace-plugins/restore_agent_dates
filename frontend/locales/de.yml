@@ -1,0 +1,14 @@
+de:
+  restore_agent_dates_job:
+    _singular: "Aufgabe: Akteursdaten wiederherstellen"
+    _plural: "Aufgaben: Akteursdaten wiederherstellen"
+    mode: "Modus"
+    mode_count: "Nicht verknüpfte Daten zählen (keine Sicherung nötig)"
+    mode_dry_run: "Probelauf (braucht die Sicherung, schreibt nichts)"
+    mode_restore: "Wiederherstellen (braucht die Sicherung)"
+    _frontend:
+      intro: "Beim Upgrade von einer Version vor 3.0 können Akteursdaten verloren gegangen sein. Zählen Sie die nicht verknüpften Daten, um zu prüfen, ob diese Datenbank betroffen ist."
+      backup: "Probelauf und Wiederherstellen lesen die Tabelle date einer Datenbanksicherung von vor dem Upgrade, die als eigene Datenbank wiederhergestellt ist. Ihre JDBC-URL steht in config.rb als AppConfig[:restore_agent_dates_dump_db_url]. Sichern Sie die aktuelle Datenbank, bevor Sie wiederherstellen."
+  job:
+    types:
+      restore_agent_dates_job: "Akteursdaten wiederherstellen"

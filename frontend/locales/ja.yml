@@ -1,0 +1,14 @@
+ja:
+  restore_agent_dates_job:
+    _singular: "エージェントの日付の復元ジョブ"
+    _plural: "エージェントの日付の復元ジョブ"
+    mode: "モード"
+    mode_count: "リンクされていない日付を数える（バックアップ不要）"
+    mode_dry_run: "ドライラン（バックアップが必要、何も書き込まない）"
+    mode_restore: "復元（バックアップが必要）"
+    _frontend:
+      intro: "3.0より前のバージョンからのアップグレードで、エージェントの日付が失われた可能性があります。リンクされていない日付を数えて、このデータベースが影響を受けているか確認してください。"
+      backup: "ドライランと復元は、アップグレード前に取得し別のデータベースとして復元したバックアップのdateテーブルを読み取ります。そのJDBC URLはconfig.rbにAppConfig[:restore_agent_dates_dump_db_url]として設定します。復元する前に現在のデータベースをバックアップしてください。"
+  job:
+    types:
+      restore_agent_dates_job: "エージェントの日付の復元"

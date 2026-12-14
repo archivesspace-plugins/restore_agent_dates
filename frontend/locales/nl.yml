@@ -1,0 +1,14 @@
+nl:
+  restore_agent_dates_job:
+    _singular: "Taak agentdatums herstellen"
+    _plural: "Taken agentdatums herstellen"
+    mode: "Modus"
+    mode_count: "Niet-gekoppelde datums tellen (geen back-up nodig)"
+    mode_dry_run: "Proefrun (back-up nodig, schrijft niets)"
+    mode_restore: "Herstellen (back-up nodig)"
+    _frontend:
+      intro: "Bij een upgrade van een versie vóór 3.0 kunnen agentdatums verloren zijn gegaan. Tel de niet-gekoppelde datums om te controleren of deze database getroffen is."
+      backup: "Proefrun en Herstellen lezen de tabel date van een databaseback-up van vóór de upgrade, teruggezet als aparte database. De JDBC-URL daarvan staat in config.rb als AppConfig[:restore_agent_dates_dump_db_url]. Maak een back-up van de huidige database voordat u herstelt."
+  job:
+    types:
+      restore_agent_dates_job: "Agentdatums herstellen"
