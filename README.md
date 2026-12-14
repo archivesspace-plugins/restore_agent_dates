@@ -133,7 +133,7 @@ To re-enter a skipped date, use its report line. It names the agent, what the da
 
 ## Testing
 
-`test/run.sh` needs Docker. It creates data in ArchivesSpace 2.8.1, so that the upgrade really loses agent dates, backs it up as the pre-upgrade backup, and upgrades a fresh copy with each release.
+`test/run.sh` needs Docker. Run the commands below from the plugin directory. The ArchivesSpace images are amd64 only, so on Apple silicon Macs Docker runs them emulated, which is slower. The script creates data in ArchivesSpace 2.8.1, so that the upgrade really loses agent dates, backs it up as the pre-upgrade backup, and upgrades a fresh copy with each release.
 
 | Command | What it does |
 |---|---|

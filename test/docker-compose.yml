@@ -1,4 +1,5 @@
 # Test stack: ./run.sh, see README.md "Testing"
+# ArchivesSpace images are amd64 only: pinned so Apple silicon Macs run them emulated
 name: restore_agent_dates_test
 
 services:
@@ -15,6 +16,7 @@ services:
 
   old:
     image: archivesspace/archivesspace:2.8.1-mysqlc-v8
+    platform: linux/amd64
     profiles: [old]
     environment:
       APPCONFIG_DB_URL: "jdbc:mysql://db:3306/aspace281?useUnicode=true&characterEncoding=UTF-8&user=as&password=as123&useSSL=false"
@@ -30,11 +32,13 @@ services:
 
   solr:
     image: archivesspace/solr:${SOLR_VERSION:-5.0.0-RC1}
+    platform: linux/amd64
     profiles: [solr]
     command: solr-create -c archivesspace -d archivesspace
 
   app:
     image: archivesspace/archivesspace:${ASPACE_VERSION:-5.0.0-RC1}
+    platform: linux/amd64
     profiles: [app]
     ports:
       - "${BACKEND_PORT:-8089}:8089"
