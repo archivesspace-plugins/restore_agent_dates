@@ -21,6 +21,17 @@ You don't need the plugin if any of these applies:
 
 If you are unsure, install the plugin and run the count (below). It needs no backup and changes nothing.
 
+## Still on v2.8.1 or earlier
+
+Upgrade directly to v5.0.0 or later. It includes the fix for the migration, so no agent dates are lost and there is nothing to restore.
+
+If you have to upgrade to a release before v5.0.0, plan for a cleanup afterwards that takes time, care and attention:
+
+1. Take a database backup right before the upgrade, and keep it. Only this backup still knows which agent each lost date belonged to.
+2. After the upgrade, install this plugin, count the unlinked dates and restore them with the backup, as described below.
+
+Neither the plugin nor the SQL check can be used before the upgrade. The plugin needs v3.0.0 or later, and on a v2.8.1 database the SQL check counts every agent date as unlinked, because agent dates are still linked through columns it doesn't check.
+
 ## Installing
 
 1. Stop ArchivesSpace.
