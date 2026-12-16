@@ -8,18 +8,29 @@ See also report in [ANW-3179](https://archivesspace.atlassian.net/jira/browse/AN
 
 Migration 143 runs when a database is upgraded from a version before 3.0 to 3.0 or later. It converts agent dates into structured dates. In databases with more than 1,000 rows in the `date` table (dates of all kinds of records, not only agents), it skipped part of the agent dates: dates of existence of agents, use dates of agent names, and dates of relationships between agents. Those dates are still in the `date` table, but they lost the link to their agent, name or agent relationship, so they no longer show up anywhere in ArchivesSpace.
 
-ArchivesSpace v5.0.0 and later include the fix for the migration. v5.0.0-RC1 does not.
+Every release from v3.0.0 up to and including v4.2.1 has the problem ([the change that introduced it](https://github.com/archivesspace/archivesspace/commit/0e89dbf77d1966c172680340cbe32314f89c57e8)). ArchivesSpace v5.0.0 and later include the fix.
 
 ## Who does not need this
 
 You don't need the plugin if any of these applies:
 
-- Your installation started on 3.0 or later. Migration 143 only converted data that existed before 3.0.
-- Your `date` table had 1,000 rows or fewer when you upgraded to 3.0. The migration lost dates only after its first 1,000 rows.
-- Your database had no agent dates (dates of existence, use dates of names, or dates of relationships between agents) before the upgrade to 3.0.
-- You upgraded from a version before 3.0 directly to v5.0.0 or later.
+- Your installation started on v3.0.0 or later. Migration 143 only converts data from v2.8.1 or earlier.
+- Your `date` table had 1,000 rows or fewer when you upgraded from v2.8.1 or earlier to a release from v3.0.0 to v4.2.1. The migration lost dates only after its first 1,000 rows.
+- Your database had no agent dates (dates of existence, use dates of names, or dates of relationships between agents) before that upgrade.
+- You upgraded from v2.8.1 or earlier directly to v5.0.0 or later, which include the fix.
 
 If you are unsure, install the plugin and run the count (below). It needs no backup and changes nothing.
+
+## Still on v2.8.1 or earlier
+
+Upgrade directly to v5.0.0 or later. It includes the fix for the migration, so no agent dates are lost and there is nothing to restore.
+
+If you have to upgrade to a release before v5.0.0, plan for a cleanup afterwards that takes time, care and attention:
+
+1. Take a database backup right before the upgrade, and keep it.
+2. After the upgrade, install this plugin, count the unlinked dates and restore them with the backup, as described below.
+
+Neither the plugin nor the SQL check can be used before the upgrade. The plugin needs v3.0.0 or later, and on a v2.8.1 database the SQL check counts every agent date as unlinked, because agent dates are still linked through columns it doesn't check.
 
 ## Installing
 
