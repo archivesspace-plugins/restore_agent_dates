@@ -14,10 +14,10 @@ Migration 143 first appeared in v3.0.0-RC1, which converted all agent dates and 
 
 You don't need the plugin if any of these applies:
 
-- Your installation started on 3.0 or later. Migration 143 only converted data that existed before 3.0.
-- Your `date` table had 1,000 rows or fewer when you upgraded to 3.0. The migration lost dates only after its first 1,000 rows.
-- Your database had no agent dates (dates of existence, use dates of names, or dates of relationships between agents) before the upgrade to 3.0.
-- You upgraded from a version before 3.0 directly to v5.0.0 or later.
+- Your installation started on v3.0.0-RC1 or later. Migration 143 only converts data from v2.8.1 or earlier.
+- You upgraded from v2.8.1 or earlier to v3.0.0-RC1, which lost no dates, or directly to v5.0.0 or later, which include the fix.
+- Your `date` table had 1,000 rows or fewer when you upgraded from v2.8.1 or earlier to a release from v3.0.0-RC2 to v5.0.0-RC1. The migration lost dates only after its first 1,000 rows.
+- Your database had no agent dates (dates of existence, use dates of names, or dates of relationships between agents) before that upgrade.
 
 If you are unsure, install the plugin and run the count (below). It needs no backup and changes nothing.
 
