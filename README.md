@@ -4,6 +4,8 @@ An ArchivesSpace plugin that finds and restores agent dates lost when a database
 
 ## The problem
 
+See also report in [ANW-3179](https://archivesspace.atlassian.net/jira/browse/ANW-3179).
+
 Migration 143 runs when a database is upgraded from a version before 3.0 to 3.0 or later. It converts agent dates into structured dates. In databases with more than 1,000 rows in the `date` table (dates of all kinds of records, not only agents), it skipped part of the agent dates: dates of existence of agents, use dates of agent names, and dates of relationships between agents. Those dates are still in the `date` table, but they lost the link to their agent, name or agent relationship, so they no longer show up anywhere in ArchivesSpace.
 
 ArchivesSpace v5.0.0 and later include the fix for the migration. v5.0.0-RC1 does not.
